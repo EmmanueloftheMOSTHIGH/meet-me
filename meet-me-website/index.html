@@ -749,6 +749,27 @@
   .post-action.inspired-trigger::before{ -webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='23 4 23 10 17 10'/%3E%3Cpath d='M20.49 15a9 9 0 1 1-2.12-9.36L23 10'/%3E%3C/svg%3E"); mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='23 4 23 10 17 10'/%3E%3Cpath d='M20.49 15a9 9 0 1 1-2.12-9.36L23 10'/%3E%3C/svg%3E"); }
   .like-btn{ gap:5px; }
 
+  /* Real (Rant posts) and Me too (Spill): the reaction is a word, not a heart.
+     Real = a ring that fills in. Me too = two rings that overlap. Both turn gold when you've said it. */
+  .like-btn.react-btn{ gap:7px; padding:6px 12px 6px 10px; border-radius:999px; border:1px solid rgba(240,230,210,0.16); font-size:12px; font-weight:500;
+    letter-spacing:0.03em; line-height:1; color:var(--muted); -webkit-tap-highlight-color:transparent;
+    transition:background .2s ease, border-color .2s ease, color .2s ease, transform .15s ease; }
+  .like-btn.react-btn:active{ transform:scale(0.95); }
+  .like-btn.react-btn.liked{ color:var(--gold-light); border-color:rgba(212,168,87,0.55); background:rgba(212,168,87,0.12); }
+  .like-btn.react-btn .react-ic{ position:relative; display:inline-block; width:14px; height:14px; flex-shrink:0; }
+  .like-btn.react-btn .react-ic::before, .like-btn.react-btn .react-ic::after{ content:''; position:absolute; box-sizing:border-box; border-radius:50%;
+    border:1.6px solid currentColor; transition:background .2s ease, box-shadow .2s ease; }
+  .react-real .react-ic::before{ inset:1px; }
+  .react-real .react-ic::after{ display:none; }
+  .react-real.liked .react-ic::before{ background:currentColor; box-shadow:0 0 0 3px rgba(212,168,87,0.2); }
+  .react-metoo .react-ic{ width:21px; }
+  .react-metoo .react-ic::before, .react-metoo .react-ic::after{ top:1px; width:12px; height:12px; }
+  .react-metoo .react-ic::before{ left:0; }
+  .react-metoo .react-ic::after{ right:0; }
+  .react-metoo.liked .react-ic::before, .react-metoo.liked .react-ic::after{ background:rgba(212,168,87,0.5); }
+  .like-btn.react-btn .like-count{ opacity:0.75; font-weight:400; }
+  .dtap-heart.word{ font-size:30px; font-family:'Fraunces', Georgia, serif; font-style:italic; letter-spacing:0.02em; white-space:nowrap; }
+
   /* "Creator" tag and the "stand" button: same colour and border, original sizes, bolder */
   .post .org-tag, .post .post-action.stand-trigger{
     color:var(--gold-text); background:transparent; font-weight:600;
@@ -2917,7 +2938,7 @@
   #screen-twin.active::after{
     grid-column:2; grid-row:3; align-self:end; margin:0 28px 30px; white-space:pre; font-size:12px; line-height:2; color:var(--muted-dim);
     tab-size:64px;
-    content:'KEYBOARD\A N\9 write something\A /\9 search\A 1 – 4\9 switch page\A ← →\9 Spill cards\A Esc\9 close\A 2× click\9 like a post'; }
+    content:'KEYBOARD\A N\9 write something\A /\9 search\A 1 – 4\9 switch page\A ← →\9 Spill cards\A Esc\9 close\A 2× click\9 react to a post'; }
   /* Spill has its own night-blue tone: let the whole screen (rail included) wear it so there's no seam */
   #screen-twin:has(#spill-screen.active){ background:var(--moon-surface); }
   #screen-twin:has(#spill-screen.active)::before{ border-left-color:var(--moon-surface-border); }
@@ -3029,7 +3050,7 @@
         <div id="logo"><span></span><span></span><span></span><span></span></div>
       </div>
       <div id="wordmark">Meet Me</div>
-      <div id="screen-label-text">Rant</div>
+      <div id="screen-label-text">Real</div>
       <div id="search-btn" role="button" aria-label="Search"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><line x1="15.5" y1="15.5" x2="21" y2="21"/></svg></div>
       <div id="notif-btn">
         <span id="notif-icon">🔔</span>
@@ -3040,7 +3061,7 @@
 
     <div class="screen active" id="screen-twin">
       <div id="twin-toggle">
-        <div class="twin-btn active" data-mode="rant">Rant</div>
+        <div class="twin-btn active" data-mode="rant">Real</div>
         <div class="twin-btn spill-mode" data-mode="spill">Spill</div>
       </div>
 
@@ -3057,8 +3078,8 @@
 
             <div id="feed">
         <div id="feed-pull-indicator">↓ pull to refresh</div>
-        <div id="feed-new-posts-banner">↑ new rants</div>
-        <div id="boundary-marker">5 rants in this sitting · you decide when to stop</div>
+        <div id="feed-new-posts-banner">↑ new posts</div>
+        <div id="boundary-marker">5 posts in this sitting · you decide when to stop</div>
       </div>
 
       <div id="spill-screen">
@@ -3216,7 +3237,7 @@
 
     <div id="bottom-nav">
       <div class="nav-item" data-screen="orgs"><span class="nav-icon">◇</span><span class="nav-item-label">Orgs</span></div>
-      <div class="nav-item active" data-screen="twin"><span class="nav-icon">◐</span><span class="nav-item-label">Rant / Spill</span></div>
+      <div class="nav-item active" data-screen="twin"><span class="nav-icon">◐</span><span class="nav-item-label">Real / Spill</span></div>
       <div class="nav-item" data-screen="chat"><span class="nav-icon">◈</span><span class="nav-item-label">Chat</span></div>
       <div class="nav-item" data-screen="profile"><span class="nav-icon">◉</span><span class="nav-item-label">Profile</span></div>
     </div>
@@ -3358,7 +3379,7 @@
     </div>
     <div id="yourposts-filters">
       <div class="yp-filter active" data-space="all">All</div>
-      <div class="yp-filter" data-space="rant">Rant</div>
+      <div class="yp-filter" data-space="rant">Real</div>
       <div class="yp-filter" data-space="spill">Spill</div>
     </div>
     <div id="yourposts-feed"></div>
@@ -3390,7 +3411,7 @@
     <div id="user-profile-actions"></div>
     <div id="user-profile-filters" class="yourposts-style-filters">
       <div class="yp-filter active" data-uspace="all">All</div>
-      <div class="yp-filter" data-uspace="rant">Rant</div>
+      <div class="yp-filter" data-uspace="rant">Real</div>
       <div class="yp-filter" data-uspace="spill">Spill</div>
     </div>
     <div id="user-profile-feed"></div>
@@ -3461,7 +3482,7 @@
   <div id="delete-account-overlay" class="account-overlay">
     <div class="account-panel">
       <div class="account-title" style="color:#c9736a;">Delete your account</div>
-      <div class="account-sub">This permanently removes your account and everything tied to it — every Rant, Spill, chat, and friendship. There's no undo, and no recovery phrase brings it back.</div>
+      <div class="account-sub">This permanently removes your account and everything tied to it — every Real, Spill, chat, and friendship. There's no undo, and no recovery phrase brings it back.</div>
       <input id="delete-account-confirm-input" class="account-input" type="text" placeholder="type DELETE to confirm">
       <div class="account-btn primary" id="delete-account-confirm-btn" style="border-color:#c9736a; color:#c9736a;">Permanently delete</div>
       <div class="account-close" id="delete-account-cancel">cancel</div>
@@ -3818,7 +3839,7 @@
         <div class="account-choice" data-visibility="closed">Closed</div>
         <div class="account-choice active" data-visibility="open">Open</div>
       </div>
-      <div class="account-note" style="margin-bottom:14px;">Open: anyone can find and join, can post into Rant once active. Closed: invite-only, never advertised. You can change this later.</div>
+      <div class="account-note" style="margin-bottom:14px;">Open: anyone can find and join, can post into Real once active. Closed: invite-only, never advertised. You can change this later.</div>
       <div class="account-btn primary" id="new-community-submit-btn">Create</div>
       <div class="account-close" id="new-community-close">cancel</div>
     </div>
@@ -4065,7 +4086,7 @@
           <div id="post-replies-answers-list"></div>
         </div>
         <div id="post-replies-likes-section">
-          <div class="post-replies-subhead">Likes</div>
+          <div class="post-replies-subhead">Reactions</div>
           <div id="post-replies-likes-list"></div>
         </div>
         <div id="post-replies-replies-section">
@@ -4143,7 +4164,7 @@
     <div id="moment-destination">
       <div id="moment-destination-q">where should this live?</div>
       <div id="moment-destination-choices">
-        <div class="dest-choice" data-dest="rant">Rant</div>
+        <div class="dest-choice" data-dest="rant">Real</div>
         <div class="dest-choice" data-dest="spill">Spill</div>
         <div class="dest-choice keep" data-dest="none">Just here</div>
       </div>
@@ -5098,6 +5119,17 @@ async function ywCount(promise, fn){
   }catch(e){ console.warn('Your week query failed:', e); return null; }
 }
 
+// Reactions split into Real (rant posts) and Me too (Spill). Organisation and community posts are left out.
+function ywLikeSplit(rows){
+  let real = 0, metoo = 0;
+  rows.forEach(r => {
+    const p = r.posts;
+    if(!p || p.organization_id || p.community_id) return;
+    if(p.post_type === 'rant') real++; else if(p.post_type === 'spill') metoo++;
+  });
+  return { real, metoo };
+}
+
 async function loadYourWeek(){
   const body = document.getElementById('yourweek-body');
   body.innerHTML = '<div style="text-align:center;padding:26px;font-size:12px;color:var(--muted-dim);"><span class="breath" role="status" aria-label="Loading"><i></i><i></i><i></i></span></div>';
@@ -5110,7 +5142,7 @@ async function loadYourWeek(){
   const weekStartIso = monday.toISOString();
   const me = currentUserId;
 
-  const [pulses, posts, rcvReplies, sentReplies, frIn, frOut, chatsIn, chatsOut, rooms, joined] = await Promise.all([
+  const [pulses, posts, rcvReplies, sentReplies, frIn, frOut, chatsIn, chatsOut, rooms, joined, likesIn, likesOut] = await Promise.all([
     ywCount(sb.from('door_pulses').select('day, mood').eq('user_id', me).gte('day', localDayStr(monday)).lte('day', localDayStr(sunday)), d => d),
     ywCount(sb.from('posts').select('content, created_at').eq('user_id', me).gte('created_at', prevMonday.toISOString()).order('created_at', { ascending:false }).limit(500), d => d),
     // someone reached you: they replied on a post that is yours
@@ -5122,7 +5154,11 @@ async function loadYourWeek(){
     ywCount(sb.from('chats').select('id').eq('user2_id', me).gte('created_at', weekStartIso), d => d.length),
     ywCount(sb.from('chats').select('id').eq('user1_id', me).gte('created_at', weekStartIso), d => d.length),
     ywCount(sb.from('rooms').select('id, user1_id, user2_id').or('user1_id.eq.' + me + ',user2_id.eq.' + me).not('user2_id', 'is', null).gte('created_at', weekStartIso), d => d.length),
-    ywCount(sb.from('community_members').select('community_id, role').eq('user_id', me).neq('role', 'creator').gte('created_at', weekStartIso), d => d.length)
+    ywCount(sb.from('community_members').select('community_id, role').eq('user_id', me).neq('role', 'creator').gte('created_at', weekStartIso), d => d.length),
+    // someone reacted to your Real post or Spill (organisation and community posts don't count)
+    ywCount(sb.from('likes').select('user_id, posts!inner(user_id, post_type, organization_id, community_id)').eq('posts.user_id', me).neq('user_id', me).gte('created_at', weekStartIso), ywLikeSplit),
+    // you reacted to someone else's Real post or Spill
+    ywCount(sb.from('likes').select('post_id, posts!inner(user_id, post_type, organization_id, community_id)').eq('user_id', me).neq('posts.user_id', me).gte('created_at', weekStartIso), ywLikeSplit)
   ]);
 
   body.innerHTML = '';
@@ -5167,8 +5203,8 @@ async function loadYourWeek(){
   renderYwPie(document.getElementById('yw-pie-zone'), thisWeekPosts, lastWeekPosts, posts === null);
 
   // ---- Card 2: luck and your move ----
-  const luckTotal = [rcvReplies, frIn, chatsIn, rooms].reduce((a, v) => a + (v || 0), 0);
-  const moveTotal = [sentReplies, frOut, chatsOut, joined].reduce((a, v) => a + (v || 0), 0);
+  const luckTotal = [rcvReplies, frIn, chatsIn, rooms].reduce((a, v) => a + (v || 0), 0) + (likesIn ? likesIn.real + likesIn.metoo : 0);
+  const moveTotal = [sentReplies, frOut, chatsOut, joined].reduce((a, v) => a + (v || 0), 0) + (likesOut ? likesOut.real + likesOut.metoo : 0);
   const card2 = document.createElement('div');
   card2.className = 'yw-card';
   card2.innerHTML = '<div class="yw-label">Luck and your move</div>' +
@@ -5179,12 +5215,16 @@ async function loadYourWeek(){
         '<div class="yw-line"><span>Friend requests you received</span><b>' + ywNum(frIn) + '</b></div>' +
         '<div class="yw-line"><span>Chats they started with you</span><b>' + ywNum(chatsIn) + '</b></div>' +
         '<div class="yw-line"><span>Rooms matched with you</span><b>' + ywNum(rooms) + '</b></div>' +
+        '<div class="yw-line"><span>Real reactions you received</span><b>' + ywNum(likesIn ? likesIn.real : null) + '</b></div>' +
+        '<div class="yw-line"><span>Me toos you received</span><b>' + ywNum(likesIn ? likesIn.metoo : null) + '</b></div>' +
       '</div>' +
       '<div class="yw-col"><div class="yw-col-title">Your move: you reached out</div>' +
         '<div class="yw-line"><span>Private replies you sent</span><b>' + ywNum(sentReplies) + '</b></div>' +
         '<div class="yw-line"><span>Friend requests you sent</span><b>' + ywNum(frOut) + '</b></div>' +
         '<div class="yw-line"><span>Chats you started</span><b>' + ywNum(chatsOut) + '</b></div>' +
         '<div class="yw-line"><span>Communities you joined</span><b>' + ywNum(joined) + '</b></div>' +
+        '<div class="yw-line"><span>Real reactions you gave</span><b>' + ywNum(likesOut ? likesOut.real : null) + '</b></div>' +
+        '<div class="yw-line"><span>Me toos you gave</span><b>' + ywNum(likesOut ? likesOut.metoo : null) + '</b></div>' +
       '</div>' +
     '</div>' +
     '<div class="yw-note">Just counting. No score, no competition.</div>';
@@ -5528,7 +5568,7 @@ function renderYourPosts(){
       ${happeningPillHtml(post)}
       ${postBodyHtml(post, 'yp-post-body', 150)}
       <div class="yp-post-time">${formatRelativeTime(post.created_at)}${myPostViews[post.id] !== undefined ? ' · seen by ' + myPostViews[post.id] : ''}</div>
-      <div style="margin-top:8px; font-size:11px; letter-spacing:0.05em; text-transform:uppercase; color:var(--gold-text);">tap to view replies &amp; likes</div>`;
+      <div style="margin-top:8px; font-size:11px; letter-spacing:0.05em; text-transform:uppercase; color:var(--gold-text);">tap to view replies &amp; reactions</div>`;
     feed.appendChild(wrap);
   });
 }
@@ -5613,7 +5653,7 @@ setTimeout(enterApp, 8000);
    BOTTOM NAV
    ============================================================ */
 const screens = { orgs:'screen-orgs', twin:'screen-twin', chat:'screen-chat', profile:'screen-profile' };
-const labels = { orgs:'Organisations', twin:'Rant', chat:'Chat', profile:'Profile' };
+const labels = { orgs:'Organisations', twin:'Real', chat:'Chat', profile:'Profile' };
 let currentTwinMode = 'rant';
 let currentScreenKey = 'twin';
 let currentChatCommMode = 'chat';
@@ -5625,7 +5665,7 @@ async function goToScreen(key){
   currentScreenKey = key;
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
   document.getElementById(screens[key]).classList.add('active');
-  document.getElementById('screen-label-text').textContent = key==='twin' ? (currentTwinMode==='rant'?'Rant':'Spill') : labels[key];
+  document.getElementById('screen-label-text').textContent = key==='twin' ? (currentTwinMode==='rant'?'Real':'Spill') : labels[key];
   setTimeout(updateComposeVisibility, 50);
   if(key === 'chat'){ await loadChatList(); }
   if(key === 'orgs'){ loadOrgsFeed(); }
@@ -5708,7 +5748,7 @@ async function setTwinMode(mode){
     depthWrap.style.display='block';
     startFeedRealtime();
   }
-  document.getElementById('screen-label-text').textContent = currentTwinMode==='rant' ? 'Rant' : 'Spill';
+  document.getElementById('screen-label-text').textContent = currentTwinMode==='rant' ? 'Real' : 'Spill';
   onPillarVisited('twin');
   saveAppState();
 }
@@ -6157,7 +6197,7 @@ document.querySelectorAll('.dest-choice').forEach(choice=>{
       if (chosenDestination === 'rant') { await saveRant(text); await loadFeed(); }
       else if (chosenDestination === 'spill') { await saveSpill(text); }
     }
-    const msg = chosenDestination==='rant' ? 'placed in Rant.' : 'placed in Spill.';
+    const msg = chosenDestination==='rant' ? 'placed in Real.' : 'placed in Spill.';
     toast.textContent = msg;
     setTimeout(()=>{
       closeMoment();
@@ -6354,10 +6394,10 @@ function deferSingleTap(fn){
   dtPendingTimer = setTimeout(()=>{ dtPendingTimer = null; fn(); }, DOUBLE_TAP_MS);
 }
 
-function showLikeBurst(x, y){
+function showLikeBurst(x, y, word){
   const h = document.createElement('div');
-  h.className = 'dtap-heart';
-  h.textContent = '♥';
+  h.className = 'dtap-heart' + (word ? ' word' : '');
+  h.textContent = word || '♥';
   h.style.left = x + 'px';
   h.style.top = y + 'px';
   document.body.appendChild(h);
@@ -6366,7 +6406,7 @@ function showLikeBurst(x, y){
 
 document.addEventListener('click', (e)=>{
   // Any post, anywhere: double-tap the picture, text or empty space of the post. Buttons, names, links, the lock etc. are ignored.
-  if(selectingText()){ dtLast = null; return; }   // adjusting a text selection: never a like
+  if(__selAtTouchStart){ dtLast = null; return; }   // a selection already existed before this tap: the user is adjusting it, never a like
   const media = e.target.closest('.sticker-tap, .vid-poster, video');
   if(!media && e.target.closest(POST_INTERACTIVE_SELECTOR)){ dtLast = null; return; }
   const postEl = e.target.closest(OWN_POST_SELECTOR);
@@ -6374,7 +6414,11 @@ document.addEventListener('click', (e)=>{
   const now = Date.now();
   const isDouble = dtLast && dtLast.el === postEl && (now - dtLast.t) < DOUBLE_TAP_MS + 40
     && Math.hypot(e.clientX - dtLast.x, e.clientY - dtLast.y) < 48;
-  if(!isDouble){ dtLast = { t: now, el: postEl, x: e.clientX, y: e.clientY }; return; }
+  if(!isDouble){
+    if(__hasSel()){ dtLast = null; return; }   // a drag-select ended here: not the first tap of a double
+    dtLast = { t: now, el: postEl, x: e.clientX, y: e.clientY }; return;
+  }
+  // (a double-click makes the browser select the word under the cursor -- that selection must not cancel the like)
 
   dtLast = null;
   // It's a double-tap: cancel the pending single-tap action and swallow this click.
@@ -6384,7 +6428,7 @@ document.addEventListener('click', (e)=>{
 
   const likeBtn = postEl.querySelector('.like-btn[data-post-id]');
   if(!likeBtn) return;                       // nothing to like (e.g. tutorial cards)
-  showLikeBurst(e.clientX, e.clientY);
+  showLikeBurst(e.clientX, e.clientY, likeBtn.classList.contains('react-real') ? 'Real' : (likeBtn.classList.contains('react-metoo') ? 'Me too' : ''));
   if(navigator.vibrate) navigator.vibrate(12);
   if(!likeBtn.classList.contains('liked')) toggleLike(likeBtn.dataset.postId, likeBtn);
 }, true);
@@ -6456,7 +6500,7 @@ async function openPostRepliesSheet(postId, fullScreen){
   if(likesResult.error) console.error('Error loading post likes:', likesResult.error);
   likesListEl.innerHTML = likes.length
     ? likes.map(l => `<span class="post-replies-like-chip user-link" data-user-id="${l.user_id}">♥ ${escapeHtml(l.users?.meet_number || 'Someone')}</span>`).join('')
-    : '<span class="post-replies-empty">No likes yet.</span>';
+    : '<span class="post-replies-empty">No reactions yet.</span>';
 
   const rows = repliesResult.data || [];
   if(repliesResult.error) console.error('Error loading post replies:', repliesResult.error);
@@ -7592,7 +7636,7 @@ document.getElementById('community-thread-input').addEventListener('keydown', (e
 let currentPostAsCommunityId = null;
 function openComposeAsCommunity(communityId, name){
   currentPostAsCommunityId = communityId;
-  document.getElementById('compose-title').textContent = 'Post as ' + name + ' (into Rant)';
+  document.getElementById('compose-title').textContent = 'Post as ' + name + ' (into Real)';
   document.getElementById('compose-textarea').value = '';
   discardRecording();
   discardSticker();
@@ -8279,7 +8323,7 @@ function isNewAccount(){
 }
 
 const TUTORIAL_COPY = {
-  rant: "Rant is the loud room — react to whatever's happening, right now, in public. No filter, no polish, just what's true for you this second.",
+  rant: "Real is the loud room — react to whatever's happening, right now, in public. No filter, no polish, just what's true for you this second.",
   spill: "Spill is the quiet room — say the thing you wouldn't want tied to your number. Swipe through what everyone else needed to get off their chest too."
 };
 
@@ -8845,7 +8889,11 @@ function postActionsHtml(postId, authorId, content, stickerUrl, audioUrl, durati
   // app (temporary, no names, low social pressure).
   const showCount = spaceLabel === 'Rant' && typeof likeCount === 'number';
   const countHtml = showCount ? `<span class="like-count">${likeCount}</span>` : '';
-  const likeHtml = `<span class="like-btn ${userLiked ? 'liked' : ''}" data-post-id="${postId}" data-name="${escapeHtml(displayName)}"><span class="heart">${userLiked ? '♥' : '♡'}</span>${countHtml}</span>`;
+  // Real posts and Spills get a word instead of a heart: "Real" on Rant, "Me too" on Spill. Organisation and community posts keep the heart.
+  const reactKind = (!isOrgPost && !communityId) ? (spaceLabel === 'Rant' ? 'real' : (spaceLabel === 'Spill' ? 'metoo' : null)) : null;
+  const likeHtml = reactKind
+    ? `<span class="like-btn react-btn react-${reactKind} ${userLiked ? 'liked' : ''}" data-post-id="${postId}" data-name="${escapeHtml(displayName)}" role="button" aria-label="${reactKind === 'real' ? 'Real' : 'Me too'}"><span class="react-ic"></span><span class="react-lbl">${reactKind === 'real' ? 'Real' : 'Me too'}</span>${countHtml}</span>`
+    : `<span class="like-btn ${userLiked ? 'liked' : ''}" data-post-id="${postId}" data-name="${escapeHtml(displayName)}"><span class="heart">${userLiked ? '♥' : '♡'}</span>${countHtml}</span>`;
   const isBookmarked = myBookmarkIds.has(postId);
   const bookmarkHtml = `<span class="post-action bookmark-trigger ${isBookmarked ? 'bookmarked' : ''}" data-post-id="${postId}" role="button" aria-label="${isBookmarked ? 'Saved' : 'Save'}" title="${isBookmarked ? 'Saved' : 'Save'}">${isBookmarked ? '★' : '☆'}</span>`;
   const shareHtml = includeShare ? `<span class="post-action share-trigger" data-content="${escapeHtml(content || '')}" data-sticker-url="${escapeHtml(stickerUrl || '')}" data-audio-url="${escapeHtml(audioUrl || '')}" data-duration="${durationSeconds || ''}" data-name="${escapeHtml(displayName)}" data-space="${shareSpace || spaceLabel}" data-share-id="${postId}">Share</span>` : '';
@@ -8860,7 +8908,7 @@ function postActionsHtml(postId, authorId, content, stickerUrl, audioUrl, durati
   const moreHtml = moreItems
     ? `<span class="post-more"><span class="post-action post-more-btn" role="button" aria-label="More" aria-haspopup="true">⋯</span><span class="post-more-menu">${moreItems}</span></span>`
     : '';
-  const ownRepliesHtml = isOwn ? `<span class="post-action own-replies-trigger" data-post-id="${postId}">replies &amp; likes</span>` : '';
+  const ownRepliesHtml = isOwn ? `<span class="post-action own-replies-trigger" data-post-id="${postId}">replies &amp; reactions</span>` : '';
   // Shown on a community's own Rant posts, only to people who aren't
   // members of that community yet -- lets someone act on a post they
   // like without leaving the feed to go find it in Communities.
@@ -9190,7 +9238,7 @@ async function openInspireSheet(postId, sourceSpace, name){
     rows.push({ key:'TrendStart', label:'Continue as a trend', hint:'This post becomes Part 1. You write Part 2.' });
   }
   rows.push(
-    { key:'Rant',  label:'Rant',  hint:'Public. Say it plainly.' },
+    { key:'Rant',  label:'Real',  hint:'Public. Say it plainly.' },
     { key:'Spill', label:'Spill', hint:'Something you would only say once.' }
   );
   if(myOrgs.length) rows.push({ key:'Orgs', label:'Orgs', hint: myOrgs.length === 1 ? 'Post as ' + myOrgs[0].name : 'Post as one of your organisations' });
@@ -10786,7 +10834,7 @@ function renderRantPost(post, userLiked, likeCount, inspirationLabels, opts){
 function renderFeedBoundary(){
   const boundary = document.getElementById('boundary-marker');
   if(!boundary) return;
-  boundary.textContent = feedHasMore ? 'scroll for more' : "that's every rant — you're all caught up";
+  boundary.textContent = feedHasMore ? 'scroll for more' : "that's every post — you're all caught up";
 }
 
 // Keeps an argument together. Posts that requote each other (A, B answering A, A answering B...)
@@ -11536,7 +11584,7 @@ async function renderOrgsFeed(){
   const orgsThin = rows.length < ORGS_MIN_FOR_FULL_PAGE;
   note((rows.length ? '' : '<b>No organisation posts yet.</b>')
     + (orgsThin ? 'Organisations are just getting started here. ' : (orgsStale ? 'Nothing new from organisations today. ' : ''))
-    + 'Rant is where people are talking right now.<br><span class="orgs-note-btn" id="orgs-open-rant">Open Rant</span>');
+    + 'Real is where people are talking right now.<br><span class="orgs-note-btn" id="orgs-open-rant">Open Real</span>');
 
   const orgsScroller = document.getElementById('orgs-feed');
   const keepScroll = orgsScroller.scrollTop;
@@ -11704,7 +11752,7 @@ function stopFeedRealtime(){
 
 function showNewPostsBanner(){
   const banner = document.getElementById('feed-new-posts-banner');
-  banner.textContent = '↑ ' + newPostsSinceLoad + (newPostsSinceLoad === 1 ? ' new rant' : ' new rants');
+  banner.textContent = '↑ ' + newPostsSinceLoad + (newPostsSinceLoad === 1 ? ' new post' : ' new posts');
   banner.classList.add('show');
 }
 function clearNewPostsBanner(){
@@ -12099,7 +12147,7 @@ async function loadDoorQuestion(){
     // Has this person already answered today's question? (Their own post carries the question id.)
     if(q){
       const { data: mineAns } = await sb.from('posts').select('id, content, post_type, sticker_url, audio_url').eq('user_id', currentUserId).eq('door_question_id', q.id).order('created_at', { ascending:false }).limit(1);
-      if(mineAns && mineAns.length){ doorAnsweredIds.add(q.id); if(mineAns[0].content) doorAnswerTextByQ[q.id] = mineAns[0].content; doorAnswerWhereByQ[q.id] = mineAns[0].post_type === 'spill' ? 'Spill' : 'Rant'; const pic0 = stickerUrlList(mineAns[0].sticker_url)[0] || null; if(pic0 || mineAns[0].audio_url) doorAnswerMediaByQ[q.id] = { pic: pic0, audio: !!mineAns[0].audio_url }; }
+      if(mineAns && mineAns.length){ doorAnsweredIds.add(q.id); if(mineAns[0].content) doorAnswerTextByQ[q.id] = mineAns[0].content; doorAnswerWhereByQ[q.id] = mineAns[0].post_type === 'spill' ? 'Spill' : 'Real'; const pic0 = stickerUrlList(mineAns[0].sticker_url)[0] || null; if(pic0 || mineAns[0].audio_url) doorAnswerMediaByQ[q.id] = { pic: pic0, audio: !!mineAns[0].audio_url }; }
     }
   }
   updateDoorEntries();
@@ -12274,7 +12322,7 @@ async function postDoorLine(content, forcedQid){
   const qid = forcedQid || (currentDoorRowIsToday ? currentDoorQuestionId : null);
   if(qid){ doorAnsweredIds.add(qid); doorAnswerTextByQ[qid] = content; }
   const { score } = scoreDoorRouting(content);
-  if(qid) doorAnswerWhereByQ[qid] = score >= 3 ? 'Spill' : 'Rant';
+  if(qid) doorAnswerWhereByQ[qid] = score >= 3 ? 'Spill' : 'Real';
   if(score >= 3){
     await saveSpill(content, null, null, null, qid, score);
     if(currentTwinMode === 'spill'){ const spills = await loadSpills(); cachedSpills = spills; await renderSpills(spills); }
@@ -12623,7 +12671,7 @@ function renderDoorsArchive(){
     else if(missed) chip = '<span class="dr-chip dim">unanswered</span>';
     let ans = '';
     r.answers.forEach(a => {
-      const where = a.post_type === 'spill' ? 'Spill' : 'Rant';
+      const where = a.post_type === 'spill' ? 'Spill' : 'Real';
       const text = a.content ? escapeHtml(a.content) : (a.audio_url ? 'Voice note' : (a.sticker_url ? 'Picture' : ''));
       ans += '<div class="dr-a"><div class="dr-a-label">Your answer · ' + where + '</div><div class="dr-a-text">' + text + '</div></div>';
     });
@@ -12852,13 +12900,16 @@ async function toggleLike(postId, likeBtnEl){
     } else {
       const { error: insErr } = await sb.from('likes').insert({ user_id: currentUserId, post_id: postId });
       if(insErr) throw insErr;
-      const { data: postRows } = await sb.from('posts').select('user_id').eq('id', postId);
+      const { data: postRows } = await sb.from('posts').select('user_id, post_type, organization_id, community_id').eq('id', postId);
       const ownerId = postRows && postRows[0]?.user_id;
+      const likedKind = (postRows && postRows[0] && !postRows[0].organization_id && !postRows[0].community_id) ? postRows[0].post_type : null;
       if(ownerId && ownerId !== currentUserId){
         await createNotification(ownerId, 'like', postId);
-        sendPushTo(ownerId, pushSenderName(), 'liked your post.', '/?post=' + postId);
+        if(likedKind === 'rant') sendPushTo(ownerId, pushSenderName(), 'says this is real to them.', '/?post=' + postId);
+        else if(likedKind === 'spill') sendPushTo(ownerId, pushSenderName(), 'said me too to your Spill.', '/?post=' + postId);
+        else sendPushTo(ownerId, pushSenderName(), 'liked your post.', '/?post=' + postId);
         const likedName = likeBtnEl?.dataset.name || 'them';
-        toast.textContent = `you liked ${likedName}'s post.`;
+        toast.textContent = likeBtnEl && likeBtnEl.classList.contains('react-metoo') ? `you said me too to ${likedName}.` : (likeBtnEl && likeBtnEl.classList.contains('react-real') ? `you said real to ${likedName}'s post.` : `you liked ${likedName}'s post.`);
         toast.classList.add('show'); setTimeout(()=>{ toast.classList.remove('show'); }, 2000);
       }
     }
@@ -12993,7 +13044,12 @@ function actorName(n){
   return n.actor?.meet_number || 'Someone';
 }
 const NOTIF_TEXT = {
-  like: (n)=> `${actorName(n)} liked your ${notifPostWord(n)}.`,
+  like: (n)=>{
+    const p = n._post, personal = p && !p.organization_id && !p.community_id;
+    if(personal && p.post_type === 'rant') return `${actorName(n)} says this is real to them.`;
+    if(personal && p.post_type === 'spill') return `${actorName(n)} said me too to your Spill.`;
+    return `${actorName(n)} liked your ${notifPostWord(n)}.`;
+  },
   reply: (n)=> `${actorName(n)} replied to your ${notifPostWord(n)}.`,
   reply_back: (n)=> `${n._story ? ('Meet ' + n._story) : actorName(n)} wrote back.`,
   friend_request: (n)=> `${n._founder ? 'Meet Founder' : actorName(n)} sent you a friend request.`,
@@ -13272,7 +13328,7 @@ function notifPostWord(n){
   if(post.organization_id && !post.community_id) return escapeHtml(orgInfo(post.organization_id).name) + ' post';
   if(post.community_id) return 'post in ' + escapeHtml((post.communities && post.communities.name) || 'a community');
   // Rant and Spill are different spaces, so the wording says which one the post was in.
-  const space = post.post_type === 'spill' ? 'Spill' : post.post_type === 'rant' ? 'Rant' : '';
+  const space = post.post_type === 'spill' ? 'Spill' : post.post_type === 'rant' ? 'Real' : '';
   if(post.as_founder) return 'Meet Founder ' + (space || 'post');
   if(post.story_number) return space ? (space + ' story') : 'story';
   return space || 'personal post';
@@ -14552,7 +14608,7 @@ async function openHappeningView(happeningId, name){
     const displayName = isFounder ? 'Meet Founder' : (post.users?.meet_number || ('Meet ' + post.user_id.slice(0,6)));
     const userLiked = likedIds.has(post.id);
     const likeCount = likeCounts[post.id] || 0;
-    const likeHtml = `<span class="like-btn ${userLiked ? 'liked' : ''}" data-post-id="${post.id}" data-name="${escapeHtml(displayName)}"><span class="heart">${userLiked ? '♥' : '♡'}</span><span class="like-count">${likeCount}</span></span>`;
+    const likeHtml = `<span class="like-btn react-btn react-real ${userLiked ? 'liked' : ''}" data-post-id="${post.id}" data-name="${escapeHtml(displayName)}" role="button" aria-label="Real"><span class="react-ic"></span><span class="react-lbl">Real</span><span class="like-count">${likeCount}</span></span>`;
     const inspiredHtml = `<span class="post-action inspired-trigger" data-post-id="${post.id}" data-space="Rant" data-name="${escapeHtml(displayName)}" role="button" aria-label="Inspired by this" title="Inspired by this">↻</span>`;
     const wrap = document.createElement('div');
     wrap.className = 'yp-post';
@@ -14704,7 +14760,7 @@ async function startTrendContinue(trendId){
   if(t.is_complete){ showNavToast('This trend is finished.'); return; }
   if(t.creator_id !== currentUserId){ showNavToast('Only the author can add a part.'); return; }
   if(t.organization_id && currentScreenKey !== 'orgs'){ showNavToast('Open Organisations to add to this trend.'); return; }
-  if(!t.organization_id && !(currentScreenKey === 'twin' && currentTwinMode === 'rant')){ showNavToast('Open Rant to add to this trend.'); return; }
+  if(!t.organization_id && !(currentScreenKey === 'twin' && currentTwinMode === 'rant')){ showNavToast('Open Real to add to this trend.'); return; }
   pendingContinueTrend = { id: t.id, title: t.title, part: ((last && last[0] && last[0].trend_part) || 0) + 1, organization_id: t.organization_id, offset: (t.start_part || 1) - 1 };
   openComposeOverlay();
 }
@@ -14712,7 +14768,7 @@ async function startTrendContinue(trendId){
 // The post itself only joins the trend when you post Part 2 (see resolveTrendId).
 function startTrendFromPost(postId, orgId){
   if(orgId && currentScreenKey !== 'orgs'){ showNavToast('Open Organisations to continue this post as a trend.'); return; }
-  if(!orgId && !(currentScreenKey === 'twin' && currentTwinMode === 'rant')){ showNavToast('Open Rant to continue this post as a trend.'); return; }
+  if(!orgId && !(currentScreenKey === 'twin' && currentTwinMode === 'rant')){ showNavToast('Open Real to continue this post as a trend.'); return; }
   pendingContinueTrend = { id: null, fromPostId: postId, organization_id: orgId };
   openComposeOverlay();
 }
@@ -15832,7 +15888,7 @@ async function composeAddGalleryFiles(files){
   if(!files.length) return;
   const noVideo = (currentTwinMode === 'spill' && currentScreenKey === 'twin');   // Spill: no video
   const vids = files.filter(galleryIsVideo), pics = files.filter(f => !galleryIsVideo(f));
-  if(noVideo && vids.length && !pics.length){ uploadNotice('Spill takes pictures, voice notes and text. Videos go in Rant.', 3200); return; }
+  if(noVideo && vids.length && !pics.length){ uploadNotice('Spill takes pictures, voice notes and text. Videos go in Real.', 3200); return; }
   let queue;
   if(vids.length && !noVideo){ queue = [vids[0]]; if(files.length > 1) uploadNotice('A post can carry one video, or up to ' + MAX_POST_PICS + ' pictures. Using the first video.', 3000); }
   else queue = pics;
@@ -16193,7 +16249,7 @@ document.getElementById('compose-submit-btn').addEventListener('click', async ()
     await saveRant(content, postingAsCommunity, audio, null, stickerToUse);
     if(currentScreenKey === 'twin' && currentTwinMode === 'rant') await loadFeed();
     await refreshYourPostsIfOpen();
-    toast.textContent = 'posted to Rant.';
+    toast.textContent = 'posted to Real.';
     toast.classList.add('show'); setTimeout(()=>toast.classList.remove('show'), 2000);
     return;
   }
@@ -17739,7 +17795,7 @@ function renderGame(){
   if(st.status === 'cancelled'){
     gameBody.innerHTML = '<div class="game-big">Not enough players tonight.</div>'
       + '<div class="game-sub">Game Night needs ' + st.min_players + ' people to start. Same time next week — bring someone.</div>'
-      + '<div class="game-btn ghost" id="game-done-btn">Back to Rant</div>';
+      + '<div class="game-btn ghost" id="game-done-btn">Back to Real</div>';
     document.getElementById('game-done-btn').addEventListener('click', closeGameNight);
     return;
   }
@@ -17783,8 +17839,8 @@ function renderGame(){
       + '<div class="game-big" style="margin-top:0;">' + (survivors.length === 1 ? '1 survived.' : survivors.length + ' survived.') + '</div>'
       + (st.joined ? '<div class="game-result ' + (iSurvived ? 'win' : 'lose') + '">' + (iSurvived ? 'You survived.' : 'You were out. Good game.') + '</div>' : '')
       + '<div class="game-survivors">' + survivors.map(m => escapeHtml(m)).join(' · ') + '</div>'
-      + '<div class="game-sub">Talk about it in Rant.</div>'
-      + '<div class="game-btn" id="game-done-btn">Back to Rant</div>';
+      + '<div class="game-sub">Talk about it in Real.</div>'
+      + '<div class="game-btn" id="game-done-btn">Back to Real</div>';
     document.getElementById('game-done-btn').addEventListener('click', closeGameNight);
     if(iSurvived) gameVibrate([60,40,60,40,120]);
     return;
