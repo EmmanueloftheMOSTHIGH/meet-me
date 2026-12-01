@@ -701,7 +701,7 @@
 
   /* ---------- feed cards: read more, tighter footer, roomy tap targets ---------- */
   .post{ padding:14px 16px 8px; }
-  .post-foot{ margin-top:8px; gap:2px 16px; }
+  .post-foot{ margin-top:8px; gap:2px 10px; }
   .post-foot > .post-action, .post-foot > .like-btn{ position:relative; }
   .post-foot > .post-action::after, .post-foot > .like-btn::after{
     content:''; position:absolute; top:-14px; bottom:-14px; left:-6px; right:-6px;   /* ~44px tall tap area, no extra height */
@@ -751,19 +751,19 @@
 
   /* Real (Rant posts) and Me too (Spill): the reaction is a word, not a heart.
      Real = a ring that fills in. Me too = two rings that overlap. Both turn gold when you've said it. */
-  .like-btn.react-btn{ gap:7px; padding:6px 12px 6px 10px; border-radius:999px; border:1px solid rgba(240,230,210,0.16); font-size:12px; font-weight:500;
+  .like-btn.react-btn{ gap:5px; padding:5px 9px 5px 8px; border-radius:999px; border:1px solid rgba(240,230,210,0.16); font-size:12px; font-weight:500;
     letter-spacing:0.03em; line-height:1; color:var(--muted); -webkit-tap-highlight-color:transparent;
     transition:background .2s ease, border-color .2s ease, color .2s ease, transform .15s ease; }
   .like-btn.react-btn:active{ transform:scale(0.95); }
   .like-btn.react-btn.liked{ color:var(--gold-light); border-color:rgba(212,168,87,0.55); background:rgba(212,168,87,0.12); }
-  .like-btn.react-btn .react-ic{ position:relative; display:inline-block; width:14px; height:14px; flex-shrink:0; }
+  .like-btn.react-btn .react-ic{ position:relative; display:inline-block; width:13px; height:13px; flex-shrink:0; }
   .like-btn.react-btn .react-ic::before, .like-btn.react-btn .react-ic::after{ content:''; position:absolute; box-sizing:border-box; border-radius:50%;
     border:1.6px solid currentColor; transition:background .2s ease, box-shadow .2s ease; }
   .react-real .react-ic::before{ inset:1px; }
   .react-real .react-ic::after{ display:none; }
   .react-real.liked .react-ic::before{ background:currentColor; box-shadow:0 0 0 3px rgba(212,168,87,0.2); }
-  .react-metoo .react-ic{ width:21px; }
-  .react-metoo .react-ic::before, .react-metoo .react-ic::after{ top:1px; width:12px; height:12px; }
+  .react-metoo .react-ic{ width:19px; }
+  .react-metoo .react-ic::before, .react-metoo .react-ic::after{ top:1px; width:11px; height:11px; }
   .react-metoo .react-ic::before{ left:0; }
   .react-metoo .react-ic::after{ right:0; }
   .react-metoo.liked .react-ic::before, .react-metoo.liked .react-ic::after{ background:rgba(212,168,87,0.5); }
@@ -779,7 +779,7 @@
   .post .org-tag{ font-size:9.5px; padding:1px 7px; }
   .post .post-action.stand-trigger{ font-size:12px; padding:2px 10px; }
   .post-more{ position:relative; margin-left:auto; display:inline-flex; }
-  .post-more-btn{ font-size:19px; line-height:1; padding:0 6px; letter-spacing:0.05em; position:relative; }
+  .post-more-btn{ font-size:19px; line-height:1; padding:0 4px; letter-spacing:0.05em; position:relative; }
   .post-more-btn::after{ content:''; position:absolute; top:-14px; bottom:-14px; left:-8px; right:-8px; }
   .post-more-menu{
     display:none; position:absolute; right:0; bottom:calc(100% + 8px); z-index:30; min-width:128px;
