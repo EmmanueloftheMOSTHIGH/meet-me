@@ -10813,8 +10813,8 @@ function renderRantPost(post, userLiked, likeCount, inspirationLabels, opts){
   if(post.trend_id && post.trends){
     div.dataset.trendId = post.trend_id;
     div.dataset.trendPart = post.trend_part || 1;
-    if(!opts.inSeries) div.setAttribute('data-noswipe', '');   // swiping a trend card moves between its parts, not between Rant and Spill
-    const isLastPart = !opts.trendTotal || (post.trend_part || 1) >= opts.trendTotal;
+    if(!opts.inSeries){ div.setAttribute('data-noswipe', ''); trendWatchSeen(div); }   // swiping a trend card moves between its parts, not between Rant and Spill
+    const isLastPart = !(opts.trendTotal || post._trendTotal) || (post.trend_part || 1) >= (opts.trendTotal || post._trendTotal);
     if(!post.trends.is_complete && isLastPart && currentUserId && post.user_id === currentUserId && !isCommunity){
       const menu = div.querySelector('.post-more-menu');
       if(menu) menu.insertAdjacentHTML('afterbegin',
@@ -10918,7 +10918,7 @@ async function loadFeed(){
   await orgsReady;
   feedOffset = rawPosts.length;
   feedHasMore = rawPosts.length === FEED_PAGE_SIZE;
-  const posts = shapeFeedPosts(rawPosts);
+  const posts = await trendsStartAtPartOne(shapeFeedPosts(rawPosts));
 
   const [likedIds, likeCounts, inspirationLabels] = await Promise.all([
     (async ()=>{
@@ -10977,7 +10977,7 @@ async function loadMoreFeed(){
 
   feedOffset += rawPosts.length;
   feedHasMore = rawPosts.length === FEED_PAGE_SIZE;
-  const posts = shapeFeedPosts(rawPosts);
+  const posts = await trendsStartAtPartOne(shapeFeedPosts(rawPosts));
 
   if(posts.length){
     const postIds = posts.map(p => p.id);
@@ -11452,7 +11452,7 @@ async function loadOrgPagePosts(reset){
       if(reset) box.innerHTML = '<div class="orgpage-empty">Couldn\'t load posts. Close this page and open it again.</div>';
       return;
     }
-    const posts = rows || [];
+    const posts = await trendsStartAtPartOne(rows || []);
     const [likedIds, likeCounts, inspirationLabels] = await Promise.all([
       (async ()=>{
         const ids = posts.map(p => p.id);
@@ -11547,7 +11547,7 @@ async function renderOrgsFeed(){
     return;
   }
   await orgsReady;
-  const rows = (rawPosts || []).filter(p => !myMutedOrgIds.has(p.organization_id));
+  const rows = await trendsStartAtPartOne((rawPosts || []).filter(p => !myMutedOrgIds.has(p.organization_id)));
   const isFollowed = p => !!myFollows[p.organization_id] || myOrgIds.has(p.organization_id);
   const followed = rows.filter(isFollowed);
   const others = rows.filter(p => !isFollowed(p));
@@ -14651,7 +14651,7 @@ function trendRowHtml(post, opts){
   opts = opts || {};
   const t = post.trends;
   const cur = post.trend_part || 1;
-  const total = Math.max(opts.trendTotal || cur, cur);
+  const total = Math.max(opts.trendTotal || post._trendTotal || cur, cur);
   const off = (t.start_part || 1) - 1;   // a trend that starts at "Part 2" shows every number shifted by one
   const partLabel = 'Part ' + (cur + off) + (t.is_complete ? ' \u00b7 Complete' : '');
   if(opts.inSeries) return `<div class="trend-row"><span class="trend-left"><span class="trend-part-label">${partLabel}</span></span></div>`;
@@ -14665,6 +14665,64 @@ function trendRowHtml(post, opts){
     + `<span class="trend-left"><span class="trend-chip" role="button" aria-label="Open trend: ${escapeHtml(t.title)}"><span class="trend-chip-dot"></span><span class="trend-chip-title">Trend: ${escapeHtml(t.title)}</span></span><span class="trend-part-label">${partLabel}</span></span>`
     + (dots ? `<span class="trend-dots">${dots}</span>` : '')
     + `</div>`;
+}
+
+/* The feed holds only the newest part of each trend (the database hides the rest). Readers should pick up where they left off:
+   start, so before cards are drawn each trend post is swapped for its first part, and the part count rides along
+   (_trendTotal) so the dots show right away. Swiping then moves forward through the series. */
+/* Where each reader got to: the furthest part of each trend that actually sat on their screen (kept on this device). */
+const TREND_SEEN_KEY = 'mm_trend_seen';
+function trendSeenMap(){ try{ return JSON.parse(localStorage.getItem(TREND_SEEN_KEY) || '{}') || {}; }catch(e){ return {}; } }
+function trendMarkSeen(trendId, part){
+  try{
+    const m = trendSeenMap(), k = String(trendId);
+    if((m[k] || 0) >= part) return;
+    m[k] = part;
+    const keys = Object.keys(m);
+    if(keys.length > 300) keys.slice(0, keys.length - 300).forEach(x => delete m[x]);   // keep it small
+    localStorage.setItem(TREND_SEEN_KEY, JSON.stringify(m));
+  }catch(e){}
+}
+let trendSeenObserver = null;
+function trendWatchSeen(card){
+  if(!card || !('IntersectionObserver' in window)) return;
+  if(!trendSeenObserver){
+    trendSeenObserver = new IntersectionObserver(entries => {
+      entries.forEach(en => {
+        const t = en.target;
+        clearTimeout(t._seenTimer);
+        if(!en.isIntersecting) return;
+        t._seenTimer = setTimeout(() => {
+          trendSeenObserver.unobserve(t);
+          if(t.isConnected && t.dataset.trendId) trendMarkSeen(t.dataset.trendId, Number(t.dataset.trendPart) || 1);
+        }, 1000);   // on screen for a second = read
+      });
+    }, { threshold: 0.6 });
+  }
+  trendSeenObserver.observe(card);
+}
+
+async function trendsStartAtPartOne(posts){
+  try{
+    const list = posts || [];
+    const ids = [...new Set(list.filter(p => p && p.trend_id && p.trends).map(p => p.trend_id))];
+    if(!ids.length) return list;
+    const { data, error } = await sb.from('posts').select(TREND_PART_SELECT).in('trend_id', ids).order('trend_part', { ascending: true });
+    if(error || !data || !data.length) return list;
+    const groups = {};
+    data.forEach(r => { (groups[r.trend_id] = groups[r.trend_id] || []).push(r); });
+    Object.keys(groups).forEach(k => trendPreloadMedia(groups[k]));
+    return list.map(p => {
+      const g = p && p.trend_id && groups[p.trend_id];
+      if(!g || !g.length) return p;
+      const seen = trendSeenMap()[String(p.trend_id)] || 0;
+      // never read: Part 1. Read some: the first part after the last one they saw. Read it all: back to Part 1.
+      const first = (seen > 0 && g.find(r => (r.trend_part || 1) > seen)) || g[0];
+      const out = first.id === p.id ? p : Object.assign({}, first);
+      out._trendTotal = g.length;
+      return out;
+    });
+  }catch(e){ console.error('trendsStartAtPartOne', e); return posts || []; }
 }
 
 /* ----- composer ----- */
@@ -14795,6 +14853,20 @@ function trendEntryReady(trendId){
   const c = trendCache[trendId];
   return (c && c.parts) ? c : null;
 }
+const trendPreloaded = new Set();
+function trendPreloadMedia(parts){
+  let n = 0;
+  (parts || []).forEach(p => {
+    if(!p || !p.sticker_url) return;
+    stickerUrlList(p.sticker_url).forEach(u => {
+      if(n >= 40 || trendPreloaded.has(u)) return;
+      trendPreloaded.add(u); n++;
+      const im = new Image(); im.decoding = 'async';
+      im.src = isVideoStickerUrl(u) ? videoPosterUrl(u) : u;
+      if(im.decode) im.decode().catch(()=>{});
+    });
+  });
+}
 // One load per trend (the in-flight promise is shared, so a touch and a dot tap never double-fetch).
 function trendLoad(trendId, force){
   const old = trendCache[trendId];
@@ -14818,6 +14890,7 @@ function trendLoad(trendId, force){
       entry.parts = data;
       entry.at = Date.now();
       entry.loading = false;
+      trendPreloadMedia(data);   // pictures are in the browser cache before the swipe, so the new part never lands blank
       return entry;   // if trendCache was reset meanwhile (a post was edited/added), this entry is no longer in it and is simply dropped
     }catch(err){
       entry.loading = false;
@@ -14876,7 +14949,7 @@ function renderTrendPartSync(part, total, entry){
   return renderRantPost(part, entry.liked.has(part.id), entry.counts[part.id] || 0, {}, { trendTotal: total });
 }
 // The instant swap. `dir` is +1 (next part) or -1 (previous), only used to pick the slide-in side.
-function trendSwap(card, target, entry){
+function trendSwap(card, target, entry, fromPx){
   if(!card.isConnected) return false;
   const parts = entry.parts;
   const cur = Number(card.dataset.trendPart) || 1;
@@ -14888,26 +14961,28 @@ function trendSwap(card, target, entry){
   const next = renderTrendPartSync(part, parts.length, entry);
   card.replaceWith(next);
   if(!trendReducedMotion.matches && next.animate){
-    const from = (target > cur ? 1 : -1) * 36;
+    const dirSign = target > cur ? 1 : -1;
+    // the old card left toward the finger's side, so the new one enters from the opposite side, scaled by how far you dragged
+    const from = (typeof fromPx === 'number' && fromPx !== 0) ? Math.max(-90, Math.min(90, -fromPx * 0.6)) : dirSign * 36;
     next.animate(
-      [ { transform: 'translate3d(' + from + 'px,0,0)', opacity: 0.25 }, { transform: 'translate3d(0,0,0)', opacity: 1 } ],
-      { duration: 150, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' }
+      [ { transform: 'translate3d(' + from + 'px,0,0)', opacity: 0.4 }, { transform: 'translate3d(0,0,0)', opacity: 1 } ],
+      { duration: 130, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' }
     );
   }
   trendRefreshLikes(next, part, entry);
   if(Date.now() - entry.at > TREND_REVALIDATE_MS) trendLoad(part.trend_id, true);   // refresh quietly for the next swipe
   return true;
 }
-function trendGoTo(card, target){
+function trendGoTo(card, target, fromPx){
   if(!card || !card.isConnected) return;
   const id = card.dataset.trendId;
   const ready = trendEntryReady(id);
-  if(ready){ trendSwap(card, target, ready); return; }
+  if(ready){ trendSwap(card, target, ready, fromPx); return; }
   if(card.dataset.trendBusy) return;                       // first ever swipe on this trend and the data is still arriving
   card.dataset.trendBusy = '1';
   trendLoad(id).then(entry => {
     delete card.dataset.trendBusy;
-    if(entry && card.isConnected) trendSwap(card, target, entry);
+    if(entry && card.isConnected) trendSwap(card, target, entry, fromPx);
   });
 }
 
@@ -14946,7 +15021,7 @@ function trendGoTo(card, target){
 /* The swipe itself: the card tracks your finger (no waiting for touchend), flicks count, and at the first/last part it
    resists instead of doing nothing. */
 (function setupTrendSwipe(){
-  let card = null, sx = 0, sy = 0, lx = 0, lt = 0, vx = 0, decided = false, dragging = false, width = 320, raf = 0, dxNow = 0;
+  let card = null, sx = 0, sy = 0, lx = 0, lt = 0, vx = 0, decided = false, dragging = false, width = 320, raf = 0, dxNow = 0; let paintedOnce = false;
   function edgeFactor(c, dx){
     const entry = trendEntryReady(c.dataset.trendId);
     if(!entry) return 1;
@@ -14967,11 +15042,11 @@ function trendGoTo(card, target){
     if(animate) setTimeout(() => { c.style.transition = ''; c.style.willChange = ''; }, 200); else c.style.willChange = '';
   }
   document.addEventListener('touchstart', (e)=>{
-    card = null; decided = false; dragging = false;
+    card = null; decided = false; dragging = false; paintedOnce = false;
     if(e.touches.length !== 1 || !e.target.closest) return;
     const c = e.target.closest('.post[data-trend-id]');
     if(!c || c.closest('#trend-view-feed')) return;
-    if(e.target.closest('.post-foot, .post-action, .like-btn, .sticker-tap, .voice-play-btn, .vn-speed, .waveform, .trend-chip, audio, video, input, textarea')) return;
+    if(e.target.closest('.post-foot, .post-action, .like-btn, .voice-play-btn, .vn-speed, .waveform, .trend-chip, audio, video, input, textarea')) return;   // pictures (.sticker-tap) are deliberately NOT excluded: you must be able to swipe on them
     card = c; sx = lx = e.touches[0].clientX; sy = e.touches[0].clientY; lt = Date.now(); vx = 0;
     width = c.offsetWidth || 320;
     if(!trendEntryReady(c.dataset.trendId)) trendLoad(c.dataset.trendId);   // last-chance warm-up: the swipe itself takes time
@@ -14981,9 +15056,9 @@ function trendGoTo(card, target){
     const t = e.touches[0];
     const dx = t.clientX - sx, dy = t.clientY - sy;
     if(!decided){
-      if(Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      if(Math.abs(dx) < 3 && Math.abs(dy) < 3) return;
       decided = true;
-      dragging = Math.abs(dx) > Math.abs(dy) * 1.3;           // clearly sideways, otherwise it's a scroll: leave it alone
+      dragging = Math.abs(dx) > Math.abs(dy) * 1.1;           // clearly sideways, otherwise it's a scroll: leave it alone
       if(!dragging){ card = null; return; }
       card.style.transition = 'none'; card.style.willChange = 'transform, opacity';
     }
@@ -14994,6 +15069,7 @@ function trendGoTo(card, target){
     lx = t.clientX; lt = now;
     dxNow = dx;
     if(!raf) raf = requestAnimationFrame(paint);
+    if(!paintedOnce){ paintedOnce = true; paint(); }   // first frame follows the finger right away, no waiting for the next animation frame
   }, { passive: true });
   document.addEventListener('touchend', (e)=>{
     if(!card) return;
@@ -15004,15 +15080,16 @@ function trendGoTo(card, target){
     if(selectingText()){ reset(c, true); return; }
     const t = e.changedTouches[0];
     const dx = t.clientX - sx;
-    const flick = Math.abs(vx) > 0.35 && Math.abs(dx) > 18;   // a quick flick is enough
-    const far = Math.abs(dx) > Math.min(70, width * 0.2);      // or a short, deliberate drag
+    const flick = Math.abs(vx) > 0.25 && Math.abs(dx) > 12;   // a quick flick is enough
+    const far = Math.abs(dx) > Math.min(48, width * 0.14);      // or a short, deliberate drag
     if(!(flick || far)){ reset(c, true); return; }
     const dir = dx < 0 ? 1 : -1;
     const entry = trendEntryReady(c.dataset.trendId);
     const cur = Number(c.dataset.trendPart) || 1;
     if(entry && (cur + dir < 1 || cur + dir > entry.parts.length)){ reset(c, true); return; }   // already at the end
+    const shownPx = dx * (entry ? edgeFactor(c, dx) : 1);
     reset(c, false);                                          // the new card takes over right away
-    trendGoTo(c, cur + dir);
+    trendGoTo(c, cur + dir, shownPx);
   }, { passive: true });
   document.addEventListener('touchcancel', ()=>{
     if(card && dragging) reset(card, true);
