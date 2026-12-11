@@ -1362,35 +1362,6 @@
   #confirm-ok.danger{ background:#d6403b; color:#fff; }
   #confirm-cancel{ color:var(--muted); }
 
-  /* Active-trends sheet: opens when the 3-active-trends limit is hit, so one can be finished right there */
-  #trend-limit-overlay{
-    position:absolute; inset:0; background:rgba(6,6,7,0.72); z-index:290;
-    -webkit-backdrop-filter:blur(5px); backdrop-filter:blur(5px);
-    display:flex; align-items:center; justify-content:center; padding:0 14px;
-    opacity:0; pointer-events:none; transition:opacity 0.22s ease;
-  }
-  #trend-limit-overlay.show{ opacity:1; pointer-events:auto; }
-  #trend-limit-panel{
-    width:100%; max-width:480px; max-height:80vh; overflow-y:auto; background:var(--bg-elevated);
-    border-radius:20px; padding:22px 20px 18px; border:1px solid var(--card-border);
-    box-shadow:0 18px 50px rgba(0,0,0,0.45); transform:translateY(10px); transition:transform 0.28s ease;
-  }
-  #trend-limit-overlay.show #trend-limit-panel{ transform:none; }
-  #trend-limit-title{ font-family:'Fraunces',serif; font-weight:500; font-size:20px; color:var(--ivory); margin-bottom:6px; text-align:center; }
-  #trend-limit-msg{ font-size:13.5px; line-height:1.55; color:var(--muted); margin-bottom:16px; text-align:center; }
-  .trend-limit-row{
-    display:flex; align-items:center; gap:12px; padding:12px 14px; margin-bottom:10px;
-    border-radius:14px; background:rgba(0,0,0,0.22); border:1px solid var(--card-border);
-  }
-  .trend-limit-info{ flex:1; min-width:0; }
-  .trend-limit-name{ font-size:15px; color:var(--ivory); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .trend-limit-meta{ font-size:12px; color:var(--muted); margin-top:2px; }
-  .trend-limit-finish{
-    padding:9px 16px; border-radius:12px; font-size:13.5px; font-weight:600; cursor:pointer; user-select:none;
-    background:var(--gold); color:var(--bg); -webkit-tap-highlight-color:transparent;
-  }
-  .trend-limit-finish:active{ opacity:0.8; transform:scale(0.97); }
-  #trend-limit-close{ text-align:center; padding:12px; color:var(--muted); font-size:14px; cursor:pointer; margin-top:2px; }
 
   /* Insights sheet (organisation owners only) */
   #org-insights-overlay{
@@ -3323,15 +3294,6 @@
         <div class="confirm-btn" id="confirm-cancel">Cancel</div>
         <div class="confirm-btn" id="confirm-ok">OK</div>
       </div>
-    </div>
-  </div>
-
-  <div id="trend-limit-overlay">
-    <div id="trend-limit-panel">
-      <div id="trend-limit-title">3 trends are open</div>
-      <div id="trend-limit-msg"></div>
-      <div id="trend-limit-body"></div>
-      <div id="trend-limit-close">close</div>
     </div>
   </div>
 
@@ -8550,7 +8512,7 @@ function toggleViewerVideo(v){
 }
 function openStickerViewer(url, isVideo, withSound){
   stickerViewerMute.classList.remove('show');
-  if(isVideo && withSound){
+  if(isVideo){   // sound for every video once tapped open (feed copy stays a silent loop)
     stickerViewerMediaWrap.innerHTML = `<video src="${escapeHtml(url)}" loop playsinline></video>` + VIEWER_PAUSE_MARK;
     const v = stickerViewerMediaWrap.querySelector('video');
     v.muted = false;
@@ -9933,7 +9895,6 @@ function orgErrorMessage(err){
   if(m.includes('org_bad_color')) return 'Pick one of the palette colours.';
   if(m.includes('invite_rate')) return 'Too many tries. Try again in an hour.';
   if(m.includes('invite_invalid')) return "That code isn't valid, or it has already been used.";
-  if(m.includes('trend_limit_active')) return 'You already have 3 active trends. Finish one to start another.';
   if(m.includes('trend_daily_limit')) return 'That trend already has 5 parts today. Add the next one tomorrow.';
   if(m.includes('trend_part_limit')) return 'A trend can have up to 50 parts.';
   if(m.includes('trend_bad_number')) return 'Pick a part number from 2 to 99.';
@@ -14678,7 +14639,7 @@ document.getElementById('happening-view-back').addEventListener('click', ()=>{
    own replies), but the feed shows the series as ONE card -- the newest part -- with a chip
    and dots. Swipe the card, or tap a dot, to move between parts. Tap the chip for the whole
    series, oldest first. The database numbers the parts and enforces the rules (only the
-   author adds parts, 3 active trends each, 5 parts per trend per day, 50 parts total). */
+   author adds parts, 5 parts per trend per day, 50 parts total). */
 const TREND_PART_SELECT = 'id, user_id, content, audio_url, duration_seconds, sticker_url, created_at, community_id, organization_id, header, edited_at, as_founder, story_number, inspired_by_post_id, door_question_id, happening_id, happenings(name), trend_id, trend_part, trends(title, is_complete, organization_id, start_part), users!posts_user_id_fkey(meet_number), communities(name, icon)';
 let composeTrend = null;            // null | { id:null } (starting one) | { id, title, part, organization_id } (adding a part)
 let pendingContinueTrend = null;    // set just before openComposeOverlay() when adding to an existing trend
@@ -14841,7 +14802,6 @@ async function resolveTrendId(trendToUse, orgToUse, content){
   if(error){
     console.error('Error starting trend:', error);
     composeDraftRestoreAfterFail(content);
-    if(String((error && (error.message || error.details)) || '').includes('trend_limit_active')){ openTrendLimitSheet(); return undefined; }
     showNavToast(orgErrorMessage(error) || "Couldn't start that trend. Try again.");
     return undefined;
   }
@@ -14880,45 +14840,6 @@ async function finishTrend(trendId){
   if(currentScreenKey === 'orgs') loadOrgsFeed(true); else if(currentScreenKey === 'twin' && currentTwinMode === 'rant') loadFeed();
   return true;
 }
-
-/* ----- the 3-active-trends limit: list the open trends so one can be finished right here ----- */
-async function renderTrendLimitSheet(){
-  const body = document.getElementById('trend-limit-body'), msg = document.getElementById('trend-limit-msg'), title = document.getElementById('trend-limit-title');
-  body.innerHTML = '<div class="trend-limit-meta" style="text-align:center;padding:10px;">Loading…</div>';
-  const { data: ts, error } = await sb.from('trends').select('id, title, organization_id, created_at').eq('creator_id', currentUserId).eq('is_complete', false).order('created_at', { ascending: false });
-  if(error){ console.error('Load active trends failed:', error); body.innerHTML = ''; msg.textContent = "Couldn't load your trends. Try again."; return; }
-  const ids = (ts || []).map(t => t.id);
-  const counts = {};
-  if(ids.length){
-    const { data: ps } = await sb.from('posts').select('trend_id').in('trend_id', ids);
-    (ps || []).forEach(r => { counts[r.trend_id] = (counts[r.trend_id] || 0) + 1; });
-  }
-  const active = (ts || []).filter(t => counts[t.id]);   // a trend with no posts is not counted against the limit
-  if(active.length < 3){
-    title.textContent = 'You can start a trend now';
-    msg.textContent = 'Go back and post again. Your text is still in the composer.';
-  } else {
-    title.textContent = active.length + ' trends are open';
-    msg.textContent = 'Finish one to start another. Finishing stops new parts, and the trend stays readable.';
-  }
-  body.innerHTML = active.map(t => {
-    const n = counts[t.id];
-    return '<div class="trend-limit-row"><div class="trend-limit-info"><div class="trend-limit-name">' + escapeHtml(t.title) + '</div>'
-      + '<div class="trend-limit-meta">' + n + (n === 1 ? ' part' : ' parts') + (t.organization_id ? ' · Organisation' : ' · Real') + '</div></div>'
-      + '<div class="trend-limit-finish" data-trend-id="' + t.id + '">Finish</div></div>';
-  }).join('');
-}
-function openTrendLimitSheet(){
-  document.getElementById('trend-limit-overlay').classList.add('show');
-  renderTrendLimitSheet();
-}
-document.getElementById('trend-limit-close').addEventListener('click', ()=> document.getElementById('trend-limit-overlay').classList.remove('show'));
-document.getElementById('trend-limit-overlay').addEventListener('click', async (e)=>{
-  if(e.target.id === 'trend-limit-overlay'){ e.target.classList.remove('show'); return; }
-  const btn = e.target.closest('.trend-limit-finish');
-  if(!btn) return;
-  if(await finishTrend(btn.dataset.trendId)) renderTrendLimitSheet();
-});
 
 /* ----- moving between parts on the feed card -----
    Speed: the parts, your likes and the like counts for a whole trend are fetched ONCE (in parallel, as soon as a
@@ -15759,7 +15680,7 @@ async function prepareVideoForUpload(file){
       const dest = ctx.createMediaStreamDestination();
       src.connect(dest);                       // not connected to the speakers: nothing is heard while it shrinks
       tracks.push(...dest.stream.getAudioTracks());
-    }catch(e){ console.warn('Shrink: no sound track, clip will be silent', e); }
+    }catch(e){ console.warn('Shrink: no sound track, clip will be silent', e); try{ showNavToast('Heads up: this clip may have no sound.'); }catch(_){} }
 
     const rec = new MediaRecorder(new MediaStream(tracks), { mimeType: mime, videoBitsPerSecond: VIDEO_BITS, audioBitsPerSecond: AUDIO_BITS });
     const chunks = [];
@@ -18546,7 +18467,7 @@ const BACK_LAYERS = [
   ['door-admin-overlay','door-admin-close'], ['moment-admin-overlay','moment-admin-close'],
   ['admin-code-overlay','admin-code-close'], ['admin-dashboard-overlay','admin-dashboard-close'], ['daily-visitors-overlay','daily-visitors-close'],
   ['community-invite-overlay','community-invite-close'], ['new-community-overlay','new-community-close'],
-  ['org-sheet-overlay','org-sheet-close'], ['org-list-overlay','org-list-close'], ['org-insights-overlay','org-insights-close'], ['trend-limit-overlay','trend-limit-close'], ['confirm-overlay','confirm-cancel'], ['notif-overlay','notif-close'],
+  ['org-sheet-overlay','org-sheet-close'], ['org-list-overlay','org-list-close'], ['org-insights-overlay','org-insights-close'], ['confirm-overlay','confirm-cancel'], ['notif-overlay','notif-close'],
   ['watch-screen','watch-close'], ['stand-screen','stand-close'],   // video response, then the stand on top of it: phone Back closes these instead of leaving the app
   ['moment', null], ['crisis-overlay','crisis-close'], ['anon-review-overlay','anon-review-close'], ['anon-report-overlay','anon-report-close'],
   ['anon-replies-overlay','anon-replies-close'], ['anon-reply-overlay','anon-reply-close'], ['anon-overlay','anon-back'],
